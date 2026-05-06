@@ -1,0 +1,162 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Navbar from '../components/Navbar.astro';
+import { languages } from '../lib/languages';
+import { Clock, User, Type, AlignLeft, Code2 } from 'lucide-astro';
+---
+
+<Layout title="Code Bin | Create New Paste">
+	<Navbar />
+	
+	<main class="container mx-auto px-4 py-8 max-w-5xl animate-in fade-in slide-in-from-bottom-4 duration-700">
+		<form id="paste-form" class="space-y-6">
+			<div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+				<div class="lg:col-span-3 space-y-6">
+					<div class="bg-[#11141b] rounded-2xl border border-white/5 overflow-hidden focus-within:ring-2 ring-indigo-500/20 ring-offset-4 ring-offset-[#0b0e14] transition-all">
+						<textarea 
+							id="content"
+							name="content"
+							placeholder="Pega tu código aquí..."
+							class="w-full h-[60vh] bg-transparent text-slate-100 p-6 font-mono outline-none resize-none placeholder:text-slate-600 block leading-relaxed selection:bg-indigo-500/40"
+							spellcheck="false"
+							required
+						></textarea>
+					</div>
+				</div>
+
+				<aside class="space-y-6">
+					<div class="bg-[#11141b] p-6 rounded-2xl border border-white/5 space-y-6">
+						<h2 class="text-xs uppercase tracking-widest text-slate-500 font-bold">Ajustes</h2>
+						
+						<div class="space-y-4">
+							<div class="space-y-2 group">
+								<label for="title" class="text-sm font-medium text-slate-400 flex items-center gap-2 group-focus-within:text-indigo-400 transition-colors">
+									<Type class="w-4 h-4" /> Título
+								</label>
+								<input 
+									type="text" 
+									id="title" 
+									name="title" 
+									placeholder="Sin título"
+									class="w-full bg-[#0b0e14] text-slate-100 px-4 py-2.5 rounded-xl border border-white/5 focus:border-indigo-500/50 outline-none transition-all"
+								/>
+							</div>
+
+							<div class="space-y-2 group">
+								<label for="author" class="text-sm font-medium text-slate-400 flex items-center gap-2 group-focus-within:text-indigo-400 transition-colors">
+									<User class="w-4 h-4" /> Autor
+								</label>
+								<input 
+									type="text" 
+									id="author" 
+									name="author" 
+									placeholder="Invitado"
+									class="w-full bg-[#0b0e14] text-slate-100 px-4 py-2.5 rounded-xl border border-white/5 focus:border-indigo-500/50 outline-none transition-all"
+								/>
+							</div>
+
+							<div class="space-y-2 group">
+								<label for="language" class="text-sm font-medium text-slate-400 flex items-center gap-2 group-focus-within:text-indigo-400 transition-colors">
+									<Code2 class="w-4 h-4" /> Lenguaje
+								</label>
+								<select 
+									id="language" 
+									name="language"
+									class="w-full bg-[#0b0e14] text-slate-100 px-4 py-2.5 rounded-xl border border-white/5 focus:border-indigo-500/50 outline-none transition-all cursor-pointer appearance-none"
+								>
+									{languages.map((lang) => (
+										<option value={lang.id}>{lang.name}</option>
+									))}
+								</select>
+							</div>
+
+							<div class="space-y-2 group">
+								<label for="expires" class="text-sm font-medium text-slate-400 flex items-center gap-2 group-focus-within:text-indigo-400 transition-colors">
+									<Clock class="w-4 h-4" /> Expira en
+								</label>
+								<select 
+									id="expires" 
+									name="expires"
+									class="w-full bg-[#0b0e14] text-slate-100 px-4 py-2.5 rounded-xl border border-white/5 focus:border-indigo-500/50 outline-none transition-all cursor-pointer appearance-none"
+								>
+									<option value="1h">1 hora</option>
+									<option value="1d" selected>1 día</option>
+									<option value="7d">1 semana</option>
+									<option value="30d">1 mes</option>
+								</select>
+							</div>
+						</div>
+
+						<button 
+							type="submit" 
+							id="submit-btn"
+							class="w-full bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-3.5 rounded-xl transition-all shadow-xl shadow-indigo-500/20 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
+						>
+							Crear Bin
+						</button>
+					</div>
+
+					<div class="bg-indigo-500/5 border border-indigo-500/10 p-4 rounded-2xl">
+						<p class="text-[13px] text-indigo-300 leading-relaxed">
+							Comparte tu código rápidamente. Soporta más de 20 lenguajes con autoguardado automático en la nube.
+						</p>
+					</div>
+				</aside>
+			</div>
+		</form>
+	</main>
+</Layout>
+
+<script>
+	const form = document.getElementById('paste-form') as HTMLFormElement;
+	const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+	form?.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		
+		const formData = new FormData(form);
+		const content = formData.get('content') as string;
+		const title = (formData.get('title') as string) || "Snippet sin título";
+		const author = (formData.get('author') as string) || "Anónimo";
+		const language = formData.get('language') as string;
+		const expiresVal = formData.get('expires') as string;
+
+		if (!content.trim()) return;
+
+		submitBtn.disabled = true;
+		submitBtn.innerText = "Creando...";
+
+		let expiryDate = new Date();
+		if (expiresVal === '1h') expiryDate.setHours(expiryDate.getHours() + 1);
+		else if (expiresVal === '1d') expiryDate.setDate(expiryDate.getDate() + 1);
+		else if (expiresVal === '7d') expiryDate.setDate(expiryDate.getDate() + 7);
+		else if (expiresVal === '30d') expiryDate.setDate(expiryDate.getDate() + 30);
+
+		try {
+			const res = await fetch(`${import.meta.env.API_URL}/api/v1/pastes`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({
+					title,
+					content,
+					language,
+					author,
+					expiresAt: expiryDate.toISOString()
+				})
+			});
+
+			if (res.ok) {
+				const data = await res.json();
+				window.location.href = `/paste/${data.id}`;
+			} else {
+				alert("Error al crear el snippet. Revisa el backend.");
+			}
+		} catch (error) {
+			console.error(error);
+			alert("Error de conexión con el backend.");
+		} finally {
+			submitBtn.disabled = false;
+			submitBtn.innerText = "Crear Bin";
+		}
+	});
+</script>

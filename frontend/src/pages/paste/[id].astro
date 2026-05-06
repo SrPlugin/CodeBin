@@ -1,0 +1,219 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Navbar from '../../components/Navbar.astro';
+import { getLanguage } from '../../lib/languages';
+import { codeToHtml } from 'shiki';
+import { Calendar, User, Copy, Share2, CornerUpRight, Trash2 } from 'lucide-astro';
+
+const { id } = Astro.params;
+
+let paste = null;
+let error = null;
+
+try {
+  const res = await fetch(`${import.meta.env.API_URL}/api/v1/pastes/${id}`);
+  if (res.ok) {
+    paste = await res.json();
+  } else {
+    error = "Snippet no encontrado o expirado.";
+  }
+} catch (e) {
+  error = "No se pudo conectar con el servidor.";
+}
+
+if (!paste && !error) {
+  return Astro.redirect('/404');
+}
+
+const languageInfo = paste ? getLanguage(paste.language) : null;
+const formattedDate = paste ? new Date(paste.createdAt).toLocaleDateString() : '';
+
+
+let highlightedCode = "";
+if (paste) {
+  try {
+    highlightedCode = await codeToHtml(paste.content, {
+      lang: paste.language,
+      theme: 'github-dark-default'
+    });
+  } catch (e) {
+
+    highlightedCode = await codeToHtml(paste.content, {
+      lang: 'text',
+      theme: 'github-dark-default'
+    });
+  }
+}
+---
+
+<Layout title={paste ? `${paste.title} | Code Bin` : "No encontrado"}>
+  <Navbar />
+
+  <main class="container mx-auto px-4 py-8 max-w-5xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+    {error ? (
+      <div class="bg-red-500/10 border border-red-500/20 p-8 rounded-2xl text-center space-y-4">
+        <h1 class="text-2xl font-bold text-red-400">¡Oops!</h1>
+        <p class="text-slate-400">{error}</p>
+        <a href="/" class="inline-block bg-white/5 hover:bg-white/10 px-6 py-2 rounded-xl text-slate-300 font-medium transition-all">
+          Volver al inicio
+        </a>
+      </div>
+    ) : (
+      <div class="space-y-6">
+        <!-- Meta Info Header -->
+        <div class="bg-[#11141b] rounded-2xl border border-white/5 p-6 lg:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden group">
+          <!-- Technology Accent Light -->
+          <div 
+            class="absolute top-0 left-0 w-1 h-full" 
+            style={`background-color: ${languageInfo?.color || '#3b82f6'}`}
+          ></div>
+          
+          <div class="space-y-4">
+            <div class="flex items-center gap-3">
+              <div 
+                class="px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-white shadow-lg shadow-black/20"
+                style={`background-color: ${languageInfo?.color || '#3b82f6'}`}
+              >
+                {languageInfo?.name}
+              </div>
+              <span class="text-slate-500 text-sm flex items-center gap-1.5">
+                <Calendar class="w-4 h-4" /> {formattedDate}
+              </span>
+            </div>
+            
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-100 dark:text-white">
+              {paste.title}
+            </h1>
+            
+            <div class="flex items-center gap-4 text-slate-400 text-sm">
+              <div class="flex items-center gap-1.5">
+                <User class="w-4 h-4" /> {paste.author || "Anónimo"}
+              </div>
+              {paste.description && (
+                <div class="flex items-center gap-1.5 line-clamp-1 italic text-slate-500">
+                   &mdash; {paste.description}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button 
+              id="copy-btn"
+              data-content={paste.content}
+              class="flex-1 md:flex-none flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-slate-300 px-5 py-3 rounded-xl font-medium transition-all active:scale-95 group/btn"
+            >
+              <Copy class="w-4 h-4 group-hover/btn:scale-110 transition-transform" />
+              <span>Copiar</span>
+            </button>
+            <button 
+              id="share-btn"
+              class="bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 p-3 rounded-xl transition-all"
+              title="Compartir enlace"
+            >
+              <Share2 class="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        <!-- Code Content -->
+        <div class="relative group">
+           <div class="bg-[#0b0e14] rounded-2xl border border-white/5 overflow-hidden shadow-2xl">
+              <div class="flex items-center justify-between px-6 py-3 border-b border-white/5 bg-[#11141b]/50">
+                <div class="flex gap-2">
+                  <div class="w-3 h-3 rounded-full bg-red-500/20 border border-red-500/10"></div>
+                  <div class="w-3 h-3 rounded-full bg-yellow-500/20 border border-yellow-500/10"></div>
+                  <div class="w-3 h-3 rounded-full bg-green-500/20 border border-green-500/10"></div>
+                </div>
+                <div class="text-[11px] font-medium text-slate-500 tracking-wide uppercase font-mono">
+                   {id}.{paste.language === 'javascript' ? 'js' : paste.language === 'typescript' ? 'ts' : paste.language === 'python' ? 'py' : 'txt'}
+                </div>
+              </div>
+              <div class="p-0 overflow-x-auto custom-scrollbar">
+                <div class="shiki-container" set:html={highlightedCode} />
+              </div>
+           </div>
+        </div>
+
+        <!-- Action Bar (Footer) -->
+        <div class="flex flex-col sm:flex-row gap-4 items-center justify-between pt-4">
+           <p class="text-xs text-slate-600 flex items-center gap-2">
+              <CornerUpRight class="w-3 h-3" /> Este snippet expirará pronto. Asegúrate de guardarlo si es necesario.
+           </p>
+           <a href="/" class="text-indigo-400 hover:text-indigo-300 text-xs font-semibold uppercase tracking-widest flex items-center gap-2 group">
+             <span class="border-b border-transparent group-hover:border-indigo-400 transition-all">Crear uno nuevo</span>
+             <CornerUpRight class="w-4 h-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+           </a>
+        </div>
+      </div>
+    )}
+  </main>
+</Layout>
+
+<style is:global>
+  .shiki {
+    background-color: transparent !important;
+    padding: 1.5rem !important;
+    margin: 0 !important;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    min-height: 100px;
+  }
+
+  .shiki span {
+    font-family: inherit;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: #0b0e14;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #11141b;
+    border-radius: 99px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #1e293b;
+  }
+</style>
+
+<script>
+  const copyBtn = document.getElementById('copy-btn');
+  const shareBtn = document.getElementById('share-btn');
+
+  copyBtn?.addEventListener('click', async () => {
+    const text = copyBtn.getAttribute('data-content');
+    if (text) {
+      await navigator.clipboard.writeText(text);
+      const span = copyBtn.querySelector('span');
+      if (span) {
+        const originalText = span.innerText;
+        span.innerText = "¡Copiado!";
+        copyBtn.classList.replace('bg-white/5', 'bg-green-500/10');
+        copyBtn.classList.replace('text-slate-300', 'text-green-400');
+        
+        setTimeout(() => {
+          span.innerText = originalText;
+          copyBtn.classList.replace('bg-green-500/10', 'bg-white/5');
+          copyBtn.classList.replace('text-green-400', 'text-slate-300');
+        }, 2000);
+      }
+    }
+  });
+
+  shareBtn?.addEventListener('click', async () => {
+    try {
+      await navigator.share({
+        title: document.title,
+        url: window.location.href
+      });
+    } catch (e) {
+      await navigator.clipboard.writeText(window.location.href);
+      alert("Enlace copiado al portapapeles");
+    }
+  });
+</script>

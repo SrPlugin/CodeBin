@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: bin-postgres
+    environment:
+      POSTGRES_USER: binuser
+      POSTGRES_PASSWORD: binpassword
+      POSTGRES_DB: bin_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - bin-network
+
+
+networks:
+  bin-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

@@ -1,0 +1,33 @@
+---
+import { Github, Code2 } from 'lucide-astro';
+---
+
+<header class="border-b border-white/5 bg-[#0b0e14]/80 backdrop-blur-md sticky top-0 z-50">
+  <div class="container mx-auto px-4 h-16 flex items-center justify-between">
+    <a href="/" class="flex items-center gap-2 group transition-all duration-300">
+      <div class="bg-indigo-500/10 p-2 rounded-xl group-hover:bg-indigo-500/20 group-hover:scale-105 transition-all">
+        <Code2 class="w-6 h-6 text-indigo-400 group-hover:text-indigo-300" />
+      </div>
+      <span class="font-bold text-xl tracking-tight text-slate-100">
+        Code<span class="text-indigo-400">Bin</span>
+      </span>
+    </a>
+
+    <div class="flex items-center gap-4">
+      <a 
+        href="https://github.com" 
+        target="_blank" 
+        class="p-2 text-slate-400 hover:text-slate-100 hover:bg-white/5 rounded-lg transition-all"
+        aria-label="GitHub Repository"
+      >
+        <Github class="w-5 h-5" />
+      </a>
+      <a 
+        href="/" 
+        class="hidden sm:flex items-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white px-4 py-2 rounded-xl font-medium transition-all shadow-lg shadow-indigo-500/20 active:scale-95"
+      >
+        Nuevo Snippet
+      </a>
+    </div>
+  </div>
+</header>
